@@ -1,0 +1,12 @@
+# Для cloud_id, folder_id и app_commit можно использовать переменные TF_VAR_*
+cloud_id     = "replacewithcloudid"
+folder_id    = "replacewithfolderid"
+app_commit   = "replace-with-full-published-commit-sha"
+allowed_cidr = "203.0.113.4/32" # замените на ваш внешний IPv4 с маской /32
+seed_demo    = true
+
+# Для HTTPS укажите ваш домен и ID сертификата со статусом Issued
+# tls = {
+#   domain         = "books.example.org"
+#   certificate_id = "replacewithcertificateid"
+# }

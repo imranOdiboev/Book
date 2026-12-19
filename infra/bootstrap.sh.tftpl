@@ -1,0 +1,68 @@
+#!/bin/bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get -o Acquire::Retries=5 update
+apt-get -o Acquire::Retries=5 -o DPkg::Lock::Timeout=180 install -y ca-certificates curl jq docker.io
+systemctl enable --now docker
+
+# Start reporting even when the image build or application startup is delayed.
+cat >/usr/local/bin/bookshelf-probe <<'PROBE'
+#!/bin/bash
+set -euo pipefail
+ok=0
+if curl --fail --silent --max-time 5 http://127.0.0.1:8000/healthz >/dev/null; then
+    ok=1
+fi
+token=$(curl --fail --silent --show-error --max-time 5 -H 'Metadata-Flavor: Google' \
+    http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token | jq -er .access_token)
+curl --fail --silent --show-error --max-time 10 -H "Authorization: Bearer $token" \
+    -H 'Content-Type: application/json' \
+    'https://monitoring.api.cloud.yandex.net/monitoring/v2/data/write?folderId=${folder_id}&service=custom' \
+    --data-binary @- <<JSON
+{"ts":"$(date -u +%FT%TZ)","metrics":[{"name":"bookshelf.ready","labels":{"project":"${project}","node":"${node}"},"type":"DGAUGE","value":$ok}]}
+JSON
+PROBE
+chmod 755 /usr/local/bin/bookshelf-probe
+cat >/etc/systemd/system/bookshelf-probe.service <<'SERVICE'
+[Unit]
+After=network-online.target docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bookshelf-probe
+SERVICE
+cat >/etc/systemd/system/bookshelf-probe.timer <<'TIMER'
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+[Install]
+WantedBy=timers.target
+TIMER
+systemctl daemon-reload
+systemctl enable --now bookshelf-probe.timer
+
+install -d /opt/bookshelf /etc/bookshelf
+curl -fsSL --retry 5 --retry-all-errors https://storage.yandexcloud.net/cloud-certs/CA.pem \
+    -o /etc/bookshelf/ca.pem
+curl -fsSL --retry 5 --retry-all-errors 'https://codeload.github.com/imranOdiboev/Book/tar.gz/${app_commit}' \
+    -o /opt/bookshelf.tar.gz
+tar -xzf /opt/bookshelf.tar.gz --strip-components=1 -C /opt/bookshelf
+docker build --tag bookshelf:${app_commit} /opt/bookshelf
+
+# Only the Lockbox reference is in VM metadata. Keep the payload out of user-data and build context.
+umask 077
+envfile=$(mktemp /run/bookshelf.XXXXXX)
+trap 'rm -f -- "$envfile"' EXIT
+token=$(curl -fsS --retry 5 --retry-all-errors -H 'Metadata-Flavor: Google' \
+    http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token | jq -er .access_token)
+curl -fsS --retry 5 --retry-all-errors -H "Authorization: Bearer $token" \
+    'https://payload.lockbox.api.cloud.yandex.net/lockbox/v1/secrets/${secret_id}/payload' \
+    | jq -er '.entries[] | "\(.key)=\(.textValue)"' >"$envfile"
+unset token
+docker run --name bookshelf --hostname ${node} --detach --restart unless-stopped \
+    --publish 8000:8000 --env-file "$envfile" \
+    --mount type=bind,src=/etc/bookshelf/ca.pem,dst=/etc/bookshelf/ca.pem,readonly \
+    --env APP_ENV=production --env COOKIE_SECURE=${secure} --env SEED_DEMO=${seed} \
+    --env STORAGE_BACKEND=s3 --env S3_BUCKET=${bucket} \
+    --env FUNCTION_URL=https://functions.yandexcloud.net/${function_id} \
+    bookshelf:${app_commit}
