@@ -7,6 +7,10 @@
   <title>{% block title %}Каталог книг{% endblock %} — BookShelf</title>
   <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='community.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='platform.css') }}">
+  <script>try { if (localStorage.getItem('bs-theme') === 'dark') document.documentElement.dataset.theme='dark' } catch {}</script>
+  {% block head %}{% endblock %}
   <script defer src="{{ url_for('static', filename='site.js') }}"></script>
 </head>
 <body>
@@ -21,10 +25,17 @@
         <a href="{{ url_for('favorites') }}" {% if request.endpoint == 'favorites' %}aria-current="page"{% endif %}>
           {{ icon('heart',19) }}Избранное<span id="saved-count" {% if not favorites_count %}hidden{% endif %}>{{ favorites_count }}</span>
         </a>
+        {% if is_staff %}
+          <a href="{{ url_for('dashboard') }}" {% if request.endpoint == 'dashboard' %}aria-current="page"{% endif %}>{{ icon('chart',19) }}Управление</a>
+        {% endif %}
       </nav>
       <div class="account">
-        {% if is_admin %}
-          <a class="btn primary" href="{{ url_for('create_book') }}">{{ icon('plus',18) }}Добавить<span class="wide">книгу</span></a>
+        <button id="theme" type="button" class="quiet" title="Сменить тему" aria-label="Сменить тему">{{ icon('moon',20) }}{{ icon('sun',20) }}</button>
+        {% if user %}
+          <a class="quiet inbox" aria-label="Уведомления" title="Уведомления" href="{{ url_for('inbox') }}">{{ icon('bell',20) }}{% if has_news %}<i></i>{% endif %}</a>
+          <a class="profile-link" title="Мой профиль" aria-label="Мой профиль" href="{{ url_for('profile') }}">
+            {% if user.avatar_key %}<img alt="" src="{{ url_for('avatar',user_id=user.id) }}">{% else %}{{ user.initials }}{% endif %}
+          </a>
           <form action="{{ url_for('logout') }}" method="post">
             {{ csrf() }}<button class="btn logout" aria-label="Выйти" title="Выйти">{{ icon('logout') }}</button>
           </form>
@@ -42,6 +53,6 @@
     </div>
     {% block content %}{% endblock %}
   </main>
-  <footer class="wrap"><b>BookShelf</b>Электронная библиотека</footer>
+  <footer class="wrap"><b>BookShelf</b><a href="{{ url_for('api_docs') }}">Документация API</a></footer>
 </body>
 </html>

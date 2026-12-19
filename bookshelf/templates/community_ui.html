@@ -1,0 +1,36 @@
+{% from "ui.html" import cover, csrf with context %}
+{% macro avatar(person) %}
+  {% if person.avatar_key %}<img class="portrait" src="{{ avatar_url(person) }}" alt="">
+  {% else %}<span class="portrait" aria-hidden="true">{{ person.initials }}</span>{% endif %}
+{% endmacro %}
+
+{% macro shelf(rows) %}
+  <div class="picks">
+    {% for item in rows %}
+    <a href="{{ url_for('detail', book_id=item.id) }}">
+      {{ cover(item) }}
+      <div><h3>{{ item.title }}</h3><span class="community-muted">{{ item.author }}</span></div>
+    </a>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro action(id, verb, label, primary=false, loan_id=0) %}
+  <form method="post" action="{{ url_for('loan_action', book_id=id, action=verb) }}">
+    {{ csrf() }}
+    <input type="hidden" name="loan_id" value="{{ loan_id }}">
+    <input type="hidden" name="next" value="{{ request.path }}#{{ 'loans' if request.endpoint == 'profile' else 'loan' }}">
+    <button class="btn{{ ' primary' if primary else '' }}">{{ label }}</button>
+  </form>
+{% endmacro %}
+
+{% macro manage(loan) %}
+  <div class="actions">
+    {% if loan.status == 'reserved' %}
+      {{ action(loan.book_id, 'borrow', 'Взять на 14 дней', true, loan.id) }}
+      {{ action(loan.book_id, 'cancel', 'Отменить бронь', loan_id=loan.id) }}
+    {% elif loan.status == 'borrowed' %}
+      {{ action(loan.book_id, 'return', 'Вернуть книгу', loan_id=loan.id) }}
+    {% endif %}
+  </div>
+{% endmacro %}

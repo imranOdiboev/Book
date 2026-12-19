@@ -21,6 +21,16 @@ variable "app_commit" {
   }
 }
 
+variable "registry_image" {
+  type        = string
+  description = "Необязательный образ по digest из Container Registry в выделенном каталоге проекта."
+  default     = ""
+  validation {
+    condition     = var.registry_image == "" || can(regex("^cr\\.yandex/[a-z0-9]+/bookshelf@sha256:[0-9a-f]{64}$", var.registry_image))
+    error_message = "Укажите полный адрес cr.yandex/<registry_id>/bookshelf@sha256:<digest> из файла release.tfvars."
+  }
+}
+
 variable "allowed_cidr" {
   type        = string
   description = "Клиенты ALB, например ваш внешний IPv4 с маской /32."

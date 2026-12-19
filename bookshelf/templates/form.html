@@ -31,6 +31,7 @@
       <label>Год издания<input name="year" type="number" min="1" max="{{ current_year }}" required value="{{ form.year }}">{{ error('year') }}</label>
     </div>
     <label>Краткое описание<textarea rows="5" name="description" maxlength="5000">{{ form.description }}</textarea>{{ error('description') }}</label>
+    {% include 'pdf_field.html' %}
     <div class="actions">
       <button class="btn primary">{{ icon('check',18) }}{{ 'Сохранить' if book else 'Добавить книгу' }}</button>
       <a class="btn" href="{{ back }}">Отмена</a>

@@ -1,0 +1,64 @@
+{% from "ui.html" import icon %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ book.title }} — Чтение — BookShelf</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='reader.css') }}">
+  <script defer src="{{ url_for('static', filename='reader.js') }}"></script>
+</head>
+<body class="reader" data-version="{{ document.version }}" data-token="{{ csrf_token() }}"
+      data-progress="{{ url_for('save_reading', book_id=book.id, action='progress') }}"
+      data-bookmark="{{ url_for('save_reading', book_id=book.id, action='bookmark') }}">
+  <header class="reader-top">
+    <a class="back" href="{{ url_for('detail', book_id=book.id) }}" aria-label="К книге">{{ icon('back') }}<span>К книге</span></a>
+    <div class="reader-title">
+      <h1>{{ book.title }}</h1><p>{{ book.author }}</p>
+    </div>
+    <div class="mark-tools">
+      <button id="mark" aria-label="Добавить закладку" aria-pressed="{{ 'true' if number in marks else 'false' }}">
+        <svg class="icon" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M6 4Q6 3 7 3H17Q18 3 18 4V21L12 16L6 21Z"/></svg>
+      </button>
+      <details id="marks">
+        <summary aria-label="Мои закладки" title="Мои закладки">{{ icon('list') }}<span>Закладки</span><b>{{ marks|length }}</b></summary>
+        <section>
+          <h2>Мои закладки</h2>
+          <p>Нажмите на значок закладки, чтобы сохранить страницу.</p>
+          <nav aria-label="Закладки этой книги">
+            {% for page in marks %}<a href="?page={{ page }}" data-page="{{ page }}">Страница {{ page }}</a>{% endfor %}
+          </nav>
+        </section>
+      </details>
+    </div>
+  </header>
+  <progress id="progress" value="{{ number }}" max="{{ document.pages }}" aria-label="Прочитано"></progress>
+  <main class="sheet" tabindex="0" aria-label="Страница книги">
+    <img id="paper" src="{{ url_for('reader_page', book_id=book.id, page=number, v=document.version) }}"
+         alt="Страница {{ number }} книги «{{ book.title }}»">
+    <div id="issue" hidden role="alert">
+      <p>Не удалось открыть страницу.</p>
+      <a class="btn" href="{{ url_for('reader', book_id=book.id) }}">Открыть книгу заново</a>
+    </div>
+  </main>
+  <div class="reader-bottom">
+    <div id="status" role="status">Загружаем страницу…</div>
+    <form class="turn" method="get" aria-label="Перейти к странице">
+      <button id="prev" type="button" aria-label="Предыдущая страница" title="Назад (←)">{{ icon('back') }}</button>
+      <input type="number" id="number" name="page" min="1" max="{{ document.pages }}" value="{{ number }}"
+             aria-label="Номер страницы" inputmode="numeric" required>
+      <span>из {{ document.pages }}</span>
+      <button id="next" type="button" aria-label="Следующая страница" title="Вперёд (→)">{{ icon('back') }}</button>
+    </form>
+    <div class="scale" role="group" aria-label="Масштаб">
+      <button id="smaller" aria-label="Уменьшить">−</button>
+      <button id="reset" title="Вписать страницу в экран">100%</button>
+      <button id="larger" aria-label="Увеличить">+</button>
+    </div>
+  </div>
+  <noscript>Включите JavaScript для автосохранения, закладок и масштабирования.</noscript>
+</body>
+</html>

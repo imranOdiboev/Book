@@ -1,0 +1,62 @@
+.community { max-width: 1010px; margin-inline: auto; overflow-wrap: anywhere }
+.community section { margin: 34px 0; border-top: 1px solid var(--line); padding-top: 25px; scroll-margin-top: 30px }
+.community-muted { color: var(--muted); font-weight: normal }
+.community h2 { font-size: clamp(24px, 2.4vw, 31px); margin-bottom: 14px }
+.community h3 { font: bold 20px/1.3 var(--serif); margin-bottom: 4px }
+.community .circulation, .community .identity {
+  background: var(--sage); padding: 26px; border: 0; border-radius: 16px;
+}
+.community .topic, .circulation, .community .record {
+  display: flex; justify-content: space-between; gap: 16px; align-items: center; flex-wrap: wrap;
+}
+.community .topic { margin-bottom: 16px }
+.community .topic h2 { margin: 0 }
+.community .circulation h2 { margin-bottom: 5px }
+.community .record { padding: 16px 0 }
+.community .record + .record { border-top: 1px solid var(--line) }
+.community .record > :first-child { flex: 1; min-width: min(230px,100%) }
+.community a:hover h3, .community a.record:hover { color: var(--green); text-decoration: underline }
+.community .rating { font-weight: 650; color: #966212; white-space: nowrap }
+.community .review-form { margin: 18px 0 25px; max-width: 720px; gap: 12px }
+.review-form button { align-self: flex-start }
+.review-form fieldset { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0 }
+.review-form legend { font-weight: 600; font-size: 15px; padding: 0 0 8px }
+.review-form label { cursor: pointer; position: relative }
+.review-form label input { position: absolute; width: 1px; opacity: 0; padding: 0 }
+.review-form label span { background: white; border: 1px solid var(--line); color: #885813; border-radius: 8px; padding: 6px 12px }
+.review-form label input:checked + span { background: #fae5b7; border-color: #b78431 }
+.review-form label input:focus-visible + span { outline: 2px solid #b78431; outline-offset: 2px }
+.portrait { display: grid; width: 42px; height: 42px; place-content: center; border-radius: 50%; background: var(--green); object-fit: cover; color: white; font-weight: 600 }
+.reader-review, .identity { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: start; padding: 18px 0 }
+.reader-review p { margin-top: 6px; white-space: pre-line }
+.reader-review .rating { margin-inline: 8px }
+.reader-review form { font-size: 14px }
+.community .identity { margin-top: 0; align-items: center }
+.identity .portrait { width: 84px; height: 84px; font-size: 27px }
+.identity h1 { font-size: clamp(29px, 3.2vw, 42px); margin-block: 4px }
+.identity .tag { background: white }
+.identity details { grid-column: 1 / -1 }
+.identity summary { color: var(--green); cursor: pointer; font-weight: 600 }
+.identity .fields { margin-top: 16px; max-width: 450px }
+.identity .discard-avatar { flex-direction: row; align-items: center }
+.identity .discard-avatar input { width: auto }
+.picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 20px }
+.picks > a { display: grid; grid-template-columns: 78px 1fr; gap: 18px; align-items: center }
+.picks .fallback span, .picks .fallback small { display: none }
+.reading-state { max-width: 100%; font-size: 14px; color: var(--green) }
+.reading-state progress { display: block; width: 170px; max-width: 100%; accent-color: var(--green) }
+[data-theme=dark] .portrait { background: #315947 }
+[data-theme=dark] .identity .tag { background: #183d33; color: #b7e5cd }
+[data-theme=dark] .review-form label span { background: #2e342e; color: #f2c977 }
+[data-theme=dark] .review-form input:checked + span { background: #6d481e; border-color: #efb95b }
+[data-theme=dark] .community .rating { color: #f2c977 }
+@media (max-width: 650px) {
+  .community .circulation, .community .identity { padding: 18px }
+  .community .identity, .reader-review { grid-template-columns: auto 1fr; gap: 12px }
+  .identity > form, .reader-review > form { grid-column: 2; justify-self: start }
+  .identity .portrait { width: 54px; height: 54px; font-size: 20px }
+  .picks { grid-template-columns: 1fr; gap: 18px }
+  .picks > a { grid-template-columns: 63px 1fr }
+  .review-form label span { padding: 6px 8px; font-size: 14px }
+  .review-form fieldset { gap: 5px }
+}

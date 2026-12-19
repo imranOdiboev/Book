@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Управление библиотекой{% endblock %}
+{% block content %}
+<section class="desk">
+  <div class="desk-heading">
+    <h1>Управление библиотекой</h1>
+    <a class="btn primary" href="{{ url_for('create_book') }}">{{ icon('plus',18) }}Добавить книгу</a>
+  </div>
+  <nav class="tabs" aria-label="Разделы управления">
+    {% for key, name in [('summary','Обзор'),('loans','Выдача и бронь'),('import','Импорт CSV'),('users','Пользователи'),('events','Журнал событий')] %}
+      {% if is_admin or key not in ('users', 'events') %}
+        <a href="{{ url_for('dashboard',tab=key) }}" {% if tab==key %}aria-current="page"{% endif %}>{{ name }}</a>
+      {% endif %}
+    {% endfor %}
+  </nav>
+
+  {% if tab=='summary' %}
+    <div class="totals">
+      {% for amount,label,symbol in [(books_total,'Книг в каталоге','shelf'), (readers,'Читателей','user'), (active,'Выдач и броней','book'), (reviews,'Отзывов','heart')] %}
+        <div class="surface"><span>{{ icon(symbol,20) }}{{ label }}</span><strong>{{ amount }}</strong></div>
+      {% endfor %}
+    </div>
+    <div class="analysis">
+      <section class="surface">
+        <h2>Книги по жанрам</h2>
+        <p class="hint">Семь самых частых жанров каталога</p>
+        {% for name,n in genres %}
+          <div class="meter-row"><span>{{ name }}</span><meter min="0" max="{{ genre_max }}" value="{{ n }}"></meter><b>{{ n }}</b></div>
+        {% else %}<p>Каталог пока пуст.</p>{% endfor %}
+      </section>
+      <section class="surface">
+        <h2>Чаще добавляют в избранное</h2>
+        <p class="hint">По отметкам зарегистрированных читателей</p>
+        {% for book,n in popular %}
+          <a class="desk-row top-book" href="{{ url_for('detail',book_id=book.id) }}">
+            {% if book.cover_key %}<img width="34" height="50" alt="" src="{{ url_for('cover',book_id=book.id) }}">{% else %}{{ icon('book') }}{% endif %}
+            <div><b>{{ book.title }}</b><small>{{ book.author }}</small></div>
+            <strong>{{ icon('heart',17) }}{{ n }}</strong>
+          </a>
+        {% else %}<p>Когда читатели сохранят книги, здесь появится рейтинг.</p>{% endfor %}
+      </section>
+    </div>
+    <section class="surface">
+      <h2>Последние отзывы</h2>
+      <p class="hint">Доступно PDF — {{ pdfs }}. Сохранено позиций чтения — {{ reading }}.</p>
+      {% for item in latest %}
+        <a href="{{ url_for('detail',book_id=item.book_id,_anchor='reviews') }}" class="desk-row">
+          <b>{{ item.book.title }}</b><span>{{ item.user.name }}</span><span>{{ item.text|truncate(70) }}</span>
+          <strong>{{ item.rating }} ★</strong>
+        </a>
+      {% else %}<p>Отзывов пока нет.</p>{% endfor %}
+    </section>
+  {% elif tab=='loans' %}
+    <section class="surface">
+      <h2>Книги на руках и в брони</h2>
+      {% for loan in loans %}
+        <div class="desk-row">
+          <a href="{{ url_for('detail',book_id=loan.book_id) }}"><b>{{ loan.book.title }}</b><small>{{ loan.user.name }} · {{ loan.user.email }}</small></a>
+          <span>{{ 'В брони' if loan.status == 'reserved' else 'До ' + loan.due_at.strftime('%d.%m.%Y') }}</span>
+          <form method="post" class="actions">
+            {{ csrf() }}<input type="hidden" name="next" value="{{ url_for('dashboard',tab='loans') }}">
+            <input type="hidden" name="loan_id" value="{{ loan.id }}">
+            {% for action, title in ([('borrow','Выдать'),('cancel','Отменить бронь')] if loan.status == 'reserved' else [('return','Принять возврат')]) %}
+              <button class="btn" formaction="{{ url_for('loan_action',book_id=loan.book_id,action=action) }}">{{ title }}</button>
+            {% endfor %}
+          </form>
+        </div>
+      {% else %}<p class="hint">Нет активных бронирований или выдач.</p>{% endfor %}
+    </section>
+  {% elif tab=='users' %}
+    <section class="surface">
+      <h2>Права доступа</h2>
+      {% for member in users %}
+        <div class="desk-row">
+          <div><b>{{ member.name }}</b><small>{{ member.email }}</small></div>
+          {% if member.email != primary_email and member.id != user.id %}
+            <form method="post" class="actions" action="{{ url_for('change_role',user_id=member.id) }}">
+              {{ csrf() }}
+              <select name="role" aria-label="Роль пользователя {{ member.name }}">
+                {% for value, label in roles.items() %}<option value="{{ value }}" {% if value==member.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+              <button class="btn">Сохранить</button>
+            </form>
+          {% else %}<strong>{{ roles[member.role] }}</strong>{% endif %}
+        </div>
+      {% endfor %}
+    </section>
+  {% elif tab=='events' %}
+    <section class="surface">
+      <h2>События добавления книг</h2>
+      <p class="hint">Последние 100 записей. Режим — {{ 'фоновая очередь' if mode=='queue' else 'сразу после сохранения' }}. Время в UTC.</p>
+      {% for event in events %}
+        <div class="desk-row">
+          <time>{{ event.created_at.strftime('%d.%m %H:%M') }}</time>
+          <b>{{ event.title }}</b>
+          <span>{{ {'journal':'Журнал','function':'Cloud Functions','telegram':'Telegram'}[event.target] }}</span>
+          <span class="tag">{{ {'failed':'Ошибка','working':'В работе','pending':'Ожидает','sent':'Готово'}[event.status] }}</span>
+          <small>Попыток — {{ event.attempts }}</small>
+          {% if event.status in ('failed','pending') %}
+            <form method="post" action="{{ url_for('retry_delivery',event_id=event.id) }}">{{ csrf() }}<button class="btn">Повторить</button></form>
+          {% endif %}
+        </div>
+      {% else %}<p>Добавьте новую книгу, чтобы увидеть первое событие.</p>{% endfor %}
+    </section>
+  {% else %}
+    <section class="surface">
+      <h2>Импорт книг из CSV</h2>
+      <p class="hint">До 100 книг за раз, максимум 1 МБ. Кодировка UTF-8, разделитель — запятая. При ошибке в строке импорт всего файла отменяется.</p>
+      <p><a class="back" href="{{ url_for('static',filename='catalog-example.csv') }}" download>{{ icon('book',18) }}Скачать пример на 40 вымышленных книг</a></p>
+      <form class="actions import-form" method="post" enctype="multipart/form-data" action="{{ url_for('import_csv') }}">
+        {{ csrf() }}<input type="file" name="csv" accept=".csv,text/csv" required aria-label="CSV-файл"><button class="btn primary">{{ icon('upload',18) }}Импортировать</button>
+      </form>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

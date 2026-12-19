@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Уведомления{% endblock %}
+{% block content %}
+<section class="desk">
+  <h1>Уведомления</h1>
+  <div class="surface">
+    <h2>Новые поступления</h2>
+    {% for event,book in news %}
+      <a class="desk-row" href="{{ url_for('detail',book_id=book.id) }}">
+        {{ icon('book') }}<b>{{ book.title }}</b><span>{{ book.author }}</span><time>{{ event.created_at.strftime('%d.%m.%Y') }}</time>
+      </a>
+    {% else %}<p class="hint">Здесь появятся книги, которые библиотекарь добавит в каталог.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}

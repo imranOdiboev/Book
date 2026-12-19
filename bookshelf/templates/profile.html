@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from 'community_ui.html' import avatar, shelf, manage with context %}
+{% block title %}Мой профиль{% endblock %}
+{% block content %}
+<div class="community profile">
+  <section class="identity">
+    {{ avatar(user) }}
+    <div><span class="tag">{{ roles[user.role] }}</span><h1>{{ user.name }}</h1><p class="community-muted">{{ user.email }}</p></div>
+    <form method="post" action="{{ url_for('logout') }}">{{ csrf() }}<button class="btn">Выйти</button></form>
+    <details>
+      <summary>Изменить профиль</summary>
+      <form class="fields" action="{{ url_for('edit_profile') }}" method="post" enctype="multipart/form-data">
+        {{ csrf() }}
+        <label>Имя<input name="name" required maxlength="80" value="{{ user.name }}"></label>
+        <label>Аватар до 5 МБ<input type="file" name="avatar" accept="image/jpeg,image/png,image/webp"></label>
+        {% if user.avatar_key %}<label class="discard-avatar"><input type="checkbox" name="remove_avatar" value="1"> Удалить фото</label>{% endif %}
+        <button class="btn primary">Сохранить</button>
+      </form>
+    </details>
+  </section>
+  <nav class="actions" aria-label="Разделы профиля">
+    <a class="btn" href="#history">История чтения</a><a class="btn" href="#saved">Избранное</a>
+    <a class="btn" href="#marks">Закладки</a><a class="btn" href="#loans">Выдачи и брони</a>
+    <a class="btn" href="#opinions">Отзывы</a>
+  </nav>
+  <section id="history">
+    <h2>История чтения</h2>
+    {% for item in readings %}
+      <a class="record" href="{{ url_for('reader',book_id=item.book_id,page=item.page) }}">
+        <div><h3>{{ item.book.title }}</h3><small class="community-muted">{{ item.book.author }} · {{ item.updated_at.strftime('%d.%m.%Y') }}</small></div>
+        <div class="reading-state"><span>Страница {{ item.page }} из {{ item.total_pages }}</span>
+          <progress value="{{ item.page }}" max="{{ item.total_pages }}" aria-label="Прочитано страниц"></progress>
+        </div>
+      </a>
+    {% else %}<p class="community-muted">Откройте книгу в читалке. Здесь сохранится последняя страница.</p>{% endfor %}
+  </section>
+  <section id="saved">
+    <div class="topic"><h2>Избранное</h2><a class="back" href="{{ url_for('favorites') }}">Все книги ({{ favorites_count }}) →</a></div>
+    {% if saved %}{{ shelf(saved) }}{% else %}<p class="community-muted">Нажмите на сердечко в каталоге, чтобы добавить книгу.</p>{% endif %}
+  </section>
+  <section id="marks">
+    <h2>Закладки</h2>
+    {% for item in bookmarks %}
+      <a class="record" href="{{ url_for('reader',book_id=item.book_id,page=item.page) }}"><b>{{ item.book.title }}</b><span>Страница {{ item.page }} →</span></a>
+    {% else %}<p class="community-muted">Закладки из читалки появятся здесь.</p>{% endfor %}
+  </section>
+  <section id="loans">
+    <h2>Выдачи и брони</h2>
+    {% for item in loans %}
+      <article class="record">
+        <a href="{{ url_for('detail',book_id=item.book_id) }}"><h3>{{ item.book.title }}</h3><span class="community-muted">
+          {% if item.status == 'borrowed' %}Вернуть до {{ item.due_at.strftime('%d.%m.%Y') }}
+          {% else %}{{ {'reserved':'Бронь','returned':'Возвращена','cancelled':'Бронь отменена'}[item.status] }} · {{ item.updated_at.strftime('%d.%m.%Y') }}{% endif %}
+        </span></a>
+        {{ manage(item) }}
+      </article>
+    {% else %}<p class="community-muted">Забронируйте или возьмите книгу на её странице.</p>{% endfor %}
+  </section>
+  <section id="opinions">
+    <h2>Мои отзывы</h2>
+    {% for item in reviews %}
+      <a class="record" href="{{ url_for('detail',book_id=item.book_id,_anchor='reviews') }}">
+        <div><h3>{{ item.book.title }}</h3><p>{{ item.text }}</p></div><b class="rating">★ {{ item.rating }}</b>
+      </a>
+    {% else %}<p class="community-muted">Вы пока не оценили ни одной книги.</p>{% endfor %}
+  </section>
+  {% if suggested %}
+    <section><h2>Рекомендуем вам</h2>{{ shelf(suggested) }}</section>
+  {% endif %}
+</div>
+{% endblock %}

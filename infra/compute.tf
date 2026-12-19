@@ -6,17 +6,26 @@ data "yandex_compute_image" "ubuntu" {
 locals {
   user_data = {
     for key in keys(local.zones) : key => replace(templatefile("${path.module}/bootstrap.sh.tftpl", {
-      app_commit  = var.app_commit
-      folder_id   = var.folder_id
-      node        = "${local.name}-${key}"
-      project     = local.name
-      bucket      = yandex_storage_bucket.covers.bucket
-      function_id = yandex_function.event.id
-      secret_id   = yandex_lockbox_secret.app.id
-      secure      = var.tls == null ? "0" : "1"
-      seed        = var.seed_demo ? "1" : "0"
+      registry_image = var.registry_image
+      app_commit     = var.app_commit
+      folder_id      = var.folder_id
+      node           = "${local.name}-${key}"
+      project        = local.name
+      bucket         = yandex_storage_bucket.covers.bucket
+      function_id    = yandex_function.event.id
+      secret_id      = yandex_lockbox_secret.app.id
+      secure         = var.tls == null ? "0" : "1"
+      seed           = var.seed_demo ? "1" : "0"
     }), "\r\n", "\n")
   }
+}
+
+# Only grant pull permissions for a prebuilt release in the dedicated project folder.
+resource "yandex_resourcemanager_folder_iam_member" "pull" {
+  count     = var.registry_image != "" ? 1 : 0
+  folder_id = var.folder_id
+  role      = "container-registry.images.puller"
+  member    = "serviceAccount:${yandex_iam_service_account.app.id}"
 }
 
 # cloud-init runs once. Rebuild the guests if their startup data or secrets change.
@@ -74,5 +83,6 @@ resource "yandex_compute_instance" "app" {
     yandex_function_iam_binding.invoke,
     yandex_storage_bucket_iam_binding.covers,
     yandex_resourcemanager_folder_iam_member.metrics,
+    yandex_resourcemanager_folder_iam_member.pull,
   ]
 }

@@ -44,10 +44,25 @@ systemctl enable --now bookshelf-probe.timer
 install -d /opt/bookshelf /etc/bookshelf
 curl -fsSL --retry 5 --retry-all-errors https://storage.yandexcloud.net/cloud-certs/CA.pem \
     -o /etc/bookshelf/ca.pem
+%{ if registry_image == "" ~}
 curl -fsSL --retry 5 --retry-all-errors 'https://codeload.github.com/imranOdiboev/Book/tar.gz/${app_commit}' \
     -o /opt/bookshelf.tar.gz
 tar -xzf /opt/bookshelf.tar.gz --strip-components=1 -C /opt/bookshelf
 docker build --tag bookshelf:${app_commit} /opt/bookshelf
+image='bookshelf:${app_commit}'
+%{ else ~}
+image='${registry_image}'
+export DOCKER_CONFIG
+DOCKER_CONFIG=$(mktemp -d /run/bookshelf-registry.XXXXXX)
+trap 'rm -f -- "$DOCKER_CONFIG/config.json"' EXIT
+curl -fsS --retry 5 --retry-all-errors -H 'Metadata-Flavor: Google' \
+    http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token \
+    | jq -er .access_token | docker login --username iam --password-stdin cr.yandex
+docker pull "$image"
+docker logout cr.yandex
+rm -f -- "$DOCKER_CONFIG/config.json"
+unset DOCKER_CONFIG
+%{ endif ~}
 
 # Only the Lockbox reference is in VM metadata. Keep the payload out of user-data and build context.
 umask 077
@@ -59,10 +74,15 @@ curl -fsS --retry 5 --retry-all-errors -H "Authorization: Bearer $token" \
     'https://payload.lockbox.api.cloud.yandex.net/lockbox/v1/secrets/${secret_id}/payload' \
     | jq -er '.entries[] | "\(.key)=\(.textValue)"' >"$envfile"
 unset token
-docker run --name bookshelf --hostname ${node} --detach --restart unless-stopped \
-    --publish 8000:8000 --env-file "$envfile" \
-    --mount type=bind,src=/etc/bookshelf/ca.pem,dst=/etc/bookshelf/ca.pem,readonly \
-    --env APP_ENV=production --env COOKIE_SECURE=${secure} --env SEED_DEMO=${seed} \
-    --env STORAGE_BACKEND=s3 --env S3_BUCKET=${bucket} \
-    --env FUNCTION_URL=https://functions.yandexcloud.net/${function_id} \
-    bookshelf:${app_commit}
+options=(
+    --detach --restart unless-stopped --env-file "$envfile"
+    --mount type=bind,src=/etc/bookshelf/ca.pem,dst=/etc/bookshelf/ca.pem,readonly
+    --env APP_ENV=production --env COOKIE_SECURE=${secure} --env SEED_DEMO=${seed}
+    --env STORAGE_BACKEND=s3 --env S3_BUCKET=${bucket}
+    --env FUNCTION_URL=https://functions.yandexcloud.net/${function_id}
+    --env EVENT_MODE=queue --env JSON_LOGS=1
+)
+docker run --name bookshelf --hostname ${node} --publish 8000:8000 \
+    --env INSTANCE_NAME=${node} "$${options[@]}" "$image"
+docker run --name bookshelf-worker --no-healthcheck --env INSTANCE_NAME=${node}-worker \
+    "$${options[@]}" "$image" flask --app bookshelf worker
