@@ -12,18 +12,8 @@
     <p class="year">Год издания <strong>{{ book.year }}</strong></p>
     {% if book.description %}<p class="description">{{ book.description }}</p>{% endif %}
     <div class="actions">
-      {% if document %}
-        <a class="btn primary" href="{{ url_for('reader', book_id=book.id) }}">{{ icon('book',18) }}Читать</a>
-      {% endif %}
       {{ favorite(book, true) }}
-      <button class="btn" type="button" id="show-qr" aria-label="QR-код" title="Поделиться книгой">{{ icon('qr',20) }}</button>
-      <dialog id="qr-dialog">
-        <h2>Поделиться книгой</h2>
-        <img width="220" height="220" loading="lazy" src="{{ url_for('qr',book_id=book.id) }}" alt="QR-код карточки">
-        <p>{{ book.title }}</p>
-        <form method="dialog"><button class="btn">Закрыть</button></form>
-      </dialog>
-      {% if is_staff %}
+      {% if is_admin %}
         <a href="{{ url_for('edit_book', book_id=book.id) }}" class="btn">{{ icon('edit',18) }}Изменить</a>
         <button type="button" class="btn danger" id="delete">{{ icon('trash',19) }}Удалить</button>
         <dialog id="confirmation" aria-labelledby="confirm-title">
@@ -40,5 +30,4 @@
     </div>
   </div>
 </article>
-{% include 'community_detail.html' %}
 {% endblock %}

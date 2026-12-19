@@ -40,7 +40,6 @@ run "demo" {
 run "https" {
   command = plan
   variables {
-    registry_image = "cr.yandex/testregistry/bookshelf@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
     tls = {
       domain         = "books.example.org"
       certificate_id = "testcertificate"
@@ -49,7 +48,6 @@ run "https" {
 
   assert {
     condition = (
-      length(yandex_resourcemanager_folder_iam_member.pull) == 1 &&
       length(yandex_alb_load_balancer.app.listener[0].tls) == 1 &&
       length(yandex_alb_load_balancer.app.listener[0].http) == 0 &&
       output.site_url == "https://books.example.org"

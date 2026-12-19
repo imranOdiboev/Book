@@ -2,9 +2,5 @@
 !requirements.txt
 !bookshelf/
 !bookshelf/**
-!ops/
-ops/**
-!ops/bucket.py
-!ops/snapshot.py
 **/__pycache__/
 **/*.pyc

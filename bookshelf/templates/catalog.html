@@ -13,7 +13,6 @@
   </section>
   <div class="toolbar">
     <h2>{{ 'Результаты' if q or genre else ('Мои книги' if favorites_only else 'Все книги') }} <span>{{ count }}</span></h2>
-    {% if is_staff and not favorites_only %}<a class="btn primary add-button" href="{{ url_for('create_book') }}">{{ icon('plus',18) }}Добавить книгу</a>{% endif %}
     <div class="tools">
       <label class="picker">{{ icon('filter', 18) }}
         <select name="genre" aria-label="Жанр">
@@ -24,7 +23,7 @@
       </label>
       <label class="picker">{{ icon('sort', 18) }}
         <select name="sort" aria-label="Сортировка">
-          {% for key, text in [('new','Сначала новые'),('popular','Популярные'),('title','По названию'),('author','По автору'),('year','По году издания')] %}
+          {% for key, text in [('new','Сначала новые'),('title','По названию'),('author','По автору'),('year','По году издания')] %}
             <option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ text }}</option>
           {% endfor %}
         </select>
@@ -48,7 +47,6 @@
       <article class="card">
         <a href="{{ url_for('detail', book_id=book.id) }}">
           {{ cover(book) }}
-          {% if book.id in readable %}<span class="pdf-tag">{{ icon('book',15) }}PDF</span>{% endif %}
           <div class="info">
             <h3>{{ book.title }}</h3>
             <p>{{ book.author }}</p>

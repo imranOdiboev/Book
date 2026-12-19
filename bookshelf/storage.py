@@ -64,9 +64,8 @@ def _s3_client():
             raise CoverError("Хранилище обложек не настроено.")
         current_app.extensions["covers_s3"] = boto3.session.Session().client(
             "s3",
-            endpoint_url=cfg.get("S3_ENDPOINT_URL")
-            or "https://storage.yandexcloud.net",
-            region_name=cfg.get("S3_REGION") or "ru-central1",
+            endpoint_url="https://storage.yandexcloud.net",
+            region_name="ru-central1",
             aws_access_key_id=cfg["S3_ACCESS_KEY"],
             aws_secret_access_key=cfg["S3_SECRET_KEY"],
             config=Config(

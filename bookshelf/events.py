@@ -38,15 +38,14 @@ def _send(url: str, payload: dict) -> None:
             raise requests.HTTPError(response=response)
 
 
-def notify_book_created(book) -> bool:
+def notify_book_created(book) -> None:
     book_id = book.id
     url = current_app.config.get("FUNCTION_URL")
     if not url:
         current_app.logger.info("book.created book_id=%s", book_id)
-        return True
+        return
     try:
         _send(url, {"event": "book.created", "book_id": book_id})
-        return True
     except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
         # A logging outage must not make an already saved book look like a failed write.
         current_app.logger.warning(
@@ -55,4 +54,3 @@ def notify_book_created(book) -> bool:
             type(exc).__name__,
             getattr(getattr(exc, "response", None), "status_code", "-"),
         )
-        return False

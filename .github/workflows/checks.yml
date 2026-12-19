@@ -34,29 +34,17 @@ jobs:
 
   compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose --profile '*' config --quiet
-      - run: docker compose up --build --wait --wait-timeout 180
-      - name: Две реплики, S3, нагрузка и переключение при отказе
-        run: bash ops/test-stack.sh
-      - name: Снимок дашборда Grafana в Chrome
-        run: |
-          python -m pip install playwright
-          python ops/screenshot.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: grafana
-          path: reports/grafana.png
-      - name: Восстановление копии в отдельном проекте
-        run: bash ops/check-backup.sh
+      - run: docker compose up --build --wait --wait-timeout 120
+      - run: |
+          curl -fsS http://127.0.0.1:8000/healthz
+          curl -fsS http://127.0.0.1:8000/ | grep 'Мастер и Маргарита'
       - if: failure()
         run: docker compose logs --tail 80
       - if: always()
-        run: |
-          docker compose -p recovered --profile tools down
-          docker compose --profile tools down
+        run: docker compose down
 
   terraform:
     runs-on: ubuntu-latest

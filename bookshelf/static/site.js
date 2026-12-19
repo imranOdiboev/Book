@@ -1,10 +1,4 @@
 const select = selector => document.querySelector(selector);
-select("#theme")?.addEventListener("click", () => {
-  const html = document.documentElement;
-  html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
-  try { localStorage.setItem("bs-theme", html.dataset.theme); } catch {}
-});
-select("#show-qr")?.addEventListener("click", () => select("#qr-dialog").showModal());
 const shelf = select(".books");
 const views = select(".views");
 const controls = document.querySelectorAll("[data-view]");

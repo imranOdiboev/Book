@@ -10,6 +10,7 @@ from flask import (
     request,
     send_file,
     send_from_directory,
+    session,
     url_for,
 )
 from sqlalchemy import func, or_, select
@@ -17,34 +18,21 @@ from sqlalchemy.exc import SQLAlchemyError
 from werkzeug.exceptions import HTTPException
 
 from .access import (
+    admin_required,
     csrf_token,
-    current_user,
     is_admin,
     login,
     logout,
     next_path,
-    staff_required,
     verify_csrf,
 )
-from .community import Favorite, favorite_ids, update_favorites
 from .events import notify_book_created
 from .models import Book, db
-from .outbox import dispatch_inline, enqueue
-from .reader import Document, PdfError, document_for, prepare_document
 from .storage import CoverError, delete_cover, open_cover, save_cover
 
 PAGE_SIZE = 10
 FAVORITES_LIMIT = 100
 SORTS = {
-    "popular": (
-        select(func.count())
-        .select_from(Favorite)
-        .where(Favorite.book_id == Book.id)
-        .correlate(Book)
-        .scalar_subquery()
-        .desc(),
-        Book.id.desc(),
-    ),
     "new": (Book.id.desc(),),
     "title": (func.lower(Book.title), Book.id),
     "author": (func.lower(Book.author), func.lower(Book.title), Book.id),
@@ -72,7 +60,7 @@ def register_routes(app):
 
 
 def template_data():
-    ids = favorite_ids()
+    ids = set(session.get("favorites", []))
     return {
         "is_admin": is_admin(),
         "favorite_ids": ids,
@@ -86,17 +74,31 @@ def _genres():
     return db.session.scalars(select(Book.genre).distinct().order_by(Book.genre)).all()
 
 
+def _favorite_ids():
+    # A book may have been deleted by an administrator on another device.
+    ids = set(session.get("favorites", []))
+    if ids:
+        existing = set(db.session.scalars(select(Book.id).where(Book.id.in_(ids))))
+        if existing != ids:
+            ids = existing
+            session["favorites"] = sorted(ids)
+    return ids
+
+
 def favorites():
     return catalog(favorites_only=True)
 
 
-def catalog_query():
+def catalog(favorites_only=False):
     q = request.args.get("q", "").strip().replace("\x00", "")[:200]
     genre = request.args.get("genre", "").strip().replace("\x00", "")[:80]
     sort = request.args.get("sort", "new")
     if sort not in SORTS:
         sort = "new"
+    ids = _favorite_ids()
     query = select(Book)
+    if favorites_only:
+        query = query.where(Book.id.in_(ids))
     if genre:
         query = query.where(Book.genre == genre)
     if q:
@@ -107,13 +109,6 @@ def catalog_query():
             )
         )
 
-    return query, q, genre, sort
-
-
-def catalog(favorites_only=False):
-    query, q, genre, sort = catalog_query()
-    if favorites_only:
-        query = query.where(Book.id.in_(favorite_ids()))
     total = db.session.scalar(select(func.count(Book.id)))
     count = total
     if q or genre or favorites_only:
@@ -126,13 +121,6 @@ def catalog(favorites_only=False):
     return render_template(
         "catalog.html",
         books=books,
-        readable=set(
-            db.session.scalars(
-                select(Document.book_id).where(
-                    Document.book_id.in_([b.id for b in books])
-                )
-            )
-        ),
         page=page,
         pages=pages,
         total=total,
@@ -155,9 +143,7 @@ def _book(book_id, lock=False):
 
 
 def detail(book_id):
-    return render_template(
-        "detail.html", book=_book(book_id), document=document_for(book_id)
-    )
+    return render_template("detail.html", book=_book(book_id))
 
 
 def cover(book_id):
@@ -180,10 +166,10 @@ def _wants_json():
 
 def toggle_favorite(book_id):
     _book(book_id)
-    ids = favorite_ids()
+    ids = _favorite_ids()
     if book_id in ids:
         ids.remove(book_id)
-    elif not current_user() and len(ids) >= FAVORITES_LIMIT:
+    elif len(ids) >= FAVORITES_LIMIT:
         message = f"В избранное можно добавить до {FAVORITES_LIMIT} книг."
         if _wants_json():
             return {"error": message}, 422
@@ -191,7 +177,8 @@ def toggle_favorite(book_id):
         return redirect(next_path(), code=303)
     else:
         ids.add(book_id)
-    update_favorites(ids)
+    session["favorites"] = sorted(ids)
+    session.permanent = True
     if _wants_json():
         return {"favorite": book_id in ids, "favorites_count": len(ids)}
     return redirect(next_path(), code=303)
@@ -241,25 +228,17 @@ def _save(book, form, new_cover):
     elif request.form.get("remove_cover"):
         book.cover_key = None
 
-    change = None
     try:
-        change = prepare_document(book)
-        if created:
-            db.session.flush()
-            jobs = enqueue(book)
         db.session.commit()
-    except (SQLAlchemyError, PdfError):
+    except SQLAlchemyError:
         db.session.rollback()
-        if change:
-            change.rolled_back()
         _cleanup(new_cover)
         raise
-    change.committed()
 
     if old_cover != book.cover_key:
         _cleanup(old_cover)
     if created:
-        dispatch_inline(jobs, notify_book_created)
+        notify_book_created(book)
     flash("Книга добавлена." if created else "Изменения сохранены.", "success")
     return redirect(url_for("detail", book_id=book.id), code=303)
 
@@ -273,47 +252,36 @@ def _book_form(book=None):
         errors = _validate(form)
         upload = request.files.get("cover")
         new_cover = None
-        if (
-            upload
-            and request.content_length
-            and request.content_length > 6 * 1024 * 1024
-            and not request.files.get("pdf")
-        ):
-            abort(413)
         if upload and not errors:
             try:
                 new_cover = save_cover(upload)
             except CoverError as exc:
                 errors["cover"] = str(exc)
         if not errors:
-            try:
-                return _save(book, form, new_cover)
-            except PdfError as exc:
-                errors["pdf"] = str(exc)
+            return _save(book, form, new_cover)
     return render_template(
         "form.html", book=book, form=form, errors=errors, genres=_genres()
     ), 422 if errors else 200
 
 
-@staff_required
+@admin_required
 def create_book():
     return _book_form()
 
 
-@staff_required
+@admin_required
 def edit_book(book_id):
     return _book_form(_book(book_id, lock=request.method == "POST"))
 
 
-@staff_required
+@admin_required
 def delete_book(book_id):
     book = _book(book_id, lock=True)
     old_cover = book.cover_key
-    change = prepare_document(book, deleting=True)
     db.session.delete(book)
     db.session.commit()
     _cleanup(old_cover)
-    change.committed()
+    session["favorites"] = [f for f in session.get("favorites", []) if f != book_id]
     flash("Книга удалена.", "success")
     return redirect(url_for("catalog"), code=303)
 
@@ -348,14 +316,10 @@ def error_response(code):
         403: "Для этого действия войдите как администратор.",
         404: "Книга или страница не найдена.",
         405: "Этот способ обращения к странице не поддерживается.",
-        413: "Обложка должна быть до 5 МБ, PDF до 25 МБ.",
+        413: "Слишком большой файл. Выберите обложку до 5 МБ.",
         503: "Библиотека временно недоступна. Попробуйте позже.",
     }
     message = messages.get(code, "Не удалось выполнить запрос. Попробуйте ещё раз.")
-    if (
-        request.endpoint == "healthz"
-        or request.path.startswith("/api/")
-        or _wants_json()
-    ):
+    if request.endpoint == "healthz" or _wants_json():
         return {"error": message}, code
     return render_template("error.html", code=code, message=message), code
