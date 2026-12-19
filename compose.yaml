@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: bookshelf
+      POSTGRES_USER: bookshelf
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_postgres}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookshelf -d bookshelf"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://bookshelf:${POSTGRES_PASSWORD:-local_postgres}@db:5432/bookshelf
+      SECRET_KEY: ${SECRET_KEY:-local-demo-session-key-never-use-in-production}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-bookshelf}
+      SEED_DEMO: ${SEED_DEMO:-1}
+      STORAGE_BACKEND: local
+      COOKIE_SECURE: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - covers:/app/instance
+volumes:
+  pgdata:
+  covers:

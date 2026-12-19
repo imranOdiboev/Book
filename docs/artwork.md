@@ -1,0 +1,7 @@
+# Иллюстрации BookShelf
+
+Для баннера `bookshelf/static/library.webp` использован встроенный ImageGen. Промпт приведён ниже.
+
+> Extra wide 2.5:1 panoramic spot illustration for a literary library website, NO text. Hand carved linocut with delicate ink engraving lines and softly stippled paper texture, vintage bookplate, very refined artisan print. A large beautiful OPEN book near the front center with its ivory pages gently unfurling, dark pine-green hardcover, orange ribbon bookmark. From its pages rises a miniature world of alpine mountains, a lake with winding ivory river, layers of evergreen pine forest and a few tiny flying swallows silhouetted in the sky in front of one large flat muted burnt-orange sun. A few dark green leafy botanical sprigs in the foreground right, pine trees at edges. Limited 4 color risograph palette: deep forest-green ink, pale dusty sage greens, sun and ribbon terracotta orange, plain light ivory unprinted paper. Shape of entire scenic vignette is a low wide oval with NO frame or border. Landscape image, airy composition with all artwork visible, entire book bottom edge visible, no clipping. ALL outer edges especially left are empty plain flat warm ivory #F7F5EB. No letters, no text, no mockup, no UI, no photographic elements, no people, no drop shadows.
+
+Обложки в `bookshelf/static/demo/` представляют собой оригинальные графические композиции для демонстрационного каталога. Изображения издательских обложек и тексты книг в проект не входят.

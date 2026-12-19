@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <g id="grid"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g>
+  <g id="list"><path d="M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3" stroke-width="2.3"/></g>
+  <path id="heart" d="M20.2 4.9a5.55 5.55 0 0 0-7.85 0L12 5.3l-.38-.4A5.55 5.55 0 0 0 3.8 12.8L12 21l8.2-8.2a5.55 5.55 0 0 0 0-7.9Z"/>
+  <g id="shelf"><path d="M4 4v16m5-16v16m4-15 6 15M4 8h5m5 1 3-1"/></g>
+  <path id="book" d="M12 6v15c-3-3-6-3-10-3V3c4 0 7 0 10 3 3-3 6-3 10-3v15c-4 0-7 0-10 3"/>
+  <g id="user"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21c0-4.2 3.2-7 7.5-7s7.5 2.8 7.5 7"/></g>
+  <g id="search"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></g>
+  <path id="down" d="m6 9 6 6 6-6"/>
+  <path id="plus" d="M12 4v16M4 12h16"/>
+  <path id="back" d="m10 5-7 7 7 7m-6-7h17"/>
+  <path id="logout" d="M10 3H4v18h6m-2-9h13m-5-5 5 5-5 5"/>
+  <path id="sort" d="M3 6h11M3 12h8M3 18h5M18 4v16m-4-4 4 4 4-4"/>
+  <path id="filter" d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z"/>
+  <path id="edit" d="m16 4 4 4M3 21l5-1L21 7a3 3 0 0 0-4-4L4 16z"/>
+  <path id="trash" d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7"/>
+  <path id="upload" d="M4 15v5h16v-5M12 16V3M7 8l5-5 5 5"/>
+  <path id="check" d="m4 12 5 5L20 6"/>
+  <path id="close" d="m6 6 12 12M6 18 18 6"/>
+</svg>

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "ui.html" import cover, favorite with context %}
+{% block title %}{{ 'Избранное' if favorites_only else 'Каталог книг' }}{% endblock %}
+{% block content %}
+<form method="get" class="filters" action="{{ url_for(request.endpoint) }}" role="search">
+  <section class="hero">
+    <h1>{{ 'Избранное' if favorites_only else 'Каталог книг' }}</h1>
+    <div class="search">
+      {{ icon('search',23) }}
+      <input type="search" name="q" value="{{ q }}" placeholder="Поиск по названию или автору" aria-label="Поиск по названию или автору" maxlength="200">
+      <button class="btn primary" type="submit">Найти</button>
+    </div>
+  </section>
+  <div class="toolbar">
+    <h2>{{ 'Результаты' if q or genre else ('Мои книги' if favorites_only else 'Все книги') }} <span>{{ count }}</span></h2>
+    <div class="tools">
+      <label class="picker">{{ icon('filter', 18) }}
+        <select name="genre" aria-label="Жанр">
+          <option value="">Все жанры</option>
+          {% for item in genres %}<option {% if item == genre %}selected{% endif %}>{{ item }}</option>{% endfor %}
+        </select>
+        {{ icon('down',16) }}
+      </label>
+      <label class="picker">{{ icon('sort', 18) }}
+        <select name="sort" aria-label="Сортировка">
+          {% for key, text in [('new','Сначала новые'),('title','По названию'),('author','По автору'),('year','По году издания')] %}
+            <option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ text }}</option>
+          {% endfor %}
+        </select>
+        {{ icon('down',16) }}
+      </label>
+      <div class="views" role="group" aria-label="Вид каталога" hidden>
+        <button type="button" aria-label="Плитка" title="Плитка" data-view="grid" aria-pressed="true">{{ icon('grid',19) }}</button>
+        <button type="button" aria-label="Список" title="Список" data-view="list" aria-pressed="false">{{ icon('list',20) }}</button>
+      </div>
+    </div>
+  </div>
+  {% if q or genre %}
+    <div class="applied">Всего в библиотеке — {{ total }}
+      <a href="{{ url_for(request.endpoint,sort=sort) }}">{{ icon('close',16) }}Сбросить фильтры</a>
+    </div>
+  {% endif %}
+</form>
+{% if books %}
+  <div class="books" data-favorites="{{ 'yes' if favorites_only else 'no' }}">
+    {% for book in books %}
+      <article class="card">
+        <a href="{{ url_for('detail', book_id=book.id) }}">
+          {{ cover(book) }}
+          <div class="info">
+            <h3>{{ book.title }}</h3>
+            <p>{{ book.author }}</p>
+            <div class="extra"><span class="tag">{{ book.genre }}</span> {{ book.year }}</div>
+            {% if book.description %}<p class="summary">{{ book.description }}</p>{% endif %}
+          </div>
+        </a>
+        {{ favorite(book) }}
+      </article>
+    {% endfor %}
+  </div>
+  {% if pages > 1 %}
+    <nav class="pages" aria-label="Страницы каталога">
+      {% for i in range(1, pages + 1) %}
+        {% if i == 1 or i == pages or (i - page)|abs < 3 %}
+          <a class="btn" href="{{ url_for(request.endpoint, page=i, q=q, genre=genre, sort=sort) }}" {% if page == i %}aria-current="page"{% endif %}>{{ i }}</a>
+        {% elif (i - page)|abs == 3 %}…{% endif %}
+      {% endfor %}
+    </nav>
+  {% endif %}
+{% else %}
+  <section class="empty">
+    {% if q or genre %}
+      {{ icon('search',42) }}<h2>Книг не найдено</h2><p>Попробуйте другое название, автора или жанр.</p>
+    {% elif favorites_only %}
+      {{ icon('heart',42) }}<h2>В избранном пока нет книг</h2><p>Нажмите на сердечко на обложке, чтобы сохранить книгу здесь.</p>
+      <a class="btn primary" href="{{ url_for('catalog') }}">Открыть каталог</a>
+    {% else %}
+      {{ icon('book',42) }}<h2>Каталог пока пуст</h2><p>Первую книгу может добавить администратор.</p>
+      <a class="btn primary" href="{{ url_for('create_book') }}">Добавить книгу</a>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

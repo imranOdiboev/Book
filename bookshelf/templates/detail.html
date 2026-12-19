@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "ui.html" import cover, favorite with context %}
+{% block title %}{{ book.title }}{% endblock %}
+{% block content %}
+<a class="back" data-back href="{{ url_for('catalog') }}">{{ icon('back',19) }}К каталогу</a>
+<article class="detail">
+  {{ cover(book, true) }}
+  <div>
+    <a class="tag" href="{{ url_for('catalog', genre=book.genre) }}">{{ book.genre }}</a>
+    <h1>{{ book.title }}</h1>
+    <p class="author">{{ book.author }}</p>
+    <p class="year">Год издания <strong>{{ book.year }}</strong></p>
+    {% if book.description %}<p class="description">{{ book.description }}</p>{% endif %}
+    <div class="actions">
+      {{ favorite(book, true) }}
+      {% if is_admin %}
+        <a href="{{ url_for('edit_book', book_id=book.id) }}" class="btn">{{ icon('edit',18) }}Изменить</a>
+        <button type="button" class="btn danger" id="delete">{{ icon('trash',19) }}Удалить</button>
+        <dialog id="confirmation" aria-labelledby="confirm-title">
+          <h2 id="confirm-title">Удалить книгу?</h2>
+          <p>Книга «{{ book.title }}» исчезнет из каталога и избранного. Отменить удаление нельзя.</p>
+          <div class="actions">
+            <form method="dialog"><button class="btn" autofocus>Отмена</button></form>
+            <form method="post" action="{{ url_for('delete_book', book_id=book.id) }}">
+              {{ csrf() }}<button class="btn destroy">Удалить книгу</button>
+            </form>
+          </div>
+        </dialog>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endblock %}

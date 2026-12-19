@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Вход для администратора{% endblock %}
+{% block content %}
+<section class="signin">
+  <img src="{{ url_for('static', filename='icon.svg') }}" width="50" alt="">
+  <h1>Вход в библиотеку</h1>
+  <p>Пароль администратора нужен для добавления, изменения и удаления книг.</p>
+  <form method="post" class="fields">
+    {{ csrf() }}<input type="hidden" name="next" value="{{ next }}">
+    <label>Пароль<input type="password" name="password" required autofocus autocomplete="current-password"></label>
+    {% if error %}<span role="alert" class="error">{{ error }}</span>{% endif %}
+    <button class="btn primary" type="submit">Войти</button>
+  </form>
+  <a class="back" href="{{ url_for('catalog') }}">{{ icon('back',18) }}Вернуться в каталог</a>
+</section>
+{% endblock %}

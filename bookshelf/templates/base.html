@@ -1,0 +1,47 @@
+{% from "ui.html" import icon, csrf with context %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Каталог книг{% endblock %} — BookShelf</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
+  <script defer src="{{ url_for('static', filename='site.js') }}"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Перейти к содержимому</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="{{ url_for('catalog') }}">
+        <img width="39" height="36" src="{{ url_for('static', filename='icon.svg') }}" alt="">BookShelf
+      </a>
+      <nav aria-label="Библиотека">
+        <a href="{{ url_for('catalog') }}" {% if request.endpoint in ['catalog', 'detail'] %}aria-current="page"{% endif %}>{{ icon('shelf') }}Каталог</a>
+        <a href="{{ url_for('favorites') }}" {% if request.endpoint == 'favorites' %}aria-current="page"{% endif %}>
+          {{ icon('heart',19) }}Избранное<span id="saved-count" {% if not favorites_count %}hidden{% endif %}>{{ favorites_count }}</span>
+        </a>
+      </nav>
+      <div class="account">
+        {% if is_admin %}
+          <a class="btn primary" href="{{ url_for('create_book') }}">{{ icon('plus',18) }}Добавить<span class="wide">книгу</span></a>
+          <form action="{{ url_for('logout') }}" method="post">
+            {{ csrf() }}<button class="btn logout" aria-label="Выйти" title="Выйти">{{ icon('logout') }}</button>
+          </form>
+        {% else %}
+          <a class="btn login" href="{{ url_for('login', next=request.full_path.rstrip('?')) if request.endpoint in ['catalog','favorites','detail'] else url_for('login') }}">{{ icon('user',19) }}Войти</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+  <main class="wrap" id="content">
+    <div class="notices" role="status" aria-live="polite">
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="notice {{ category }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="wrap"><b>BookShelf</b>Электронная библиотека</footer>
+</body>
+</html>

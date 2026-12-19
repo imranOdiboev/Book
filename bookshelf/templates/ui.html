@@ -1,0 +1,35 @@
+{% macro icon(name, size=21) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+     stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+  <use href="{{ url_for('static', filename='icons.svg') }}#{{ name }}"></use>
+</svg>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro cover(book, large=false) %}
+<div class="cover{% if large %} cover-large{% endif %}">
+  {% if book.cover_key %}
+    <img src="{{ url_for('cover', book_id=book.id, v=book.cover_key.split('/')[-1]) }}"
+         alt="Обложка книги «{{ book.title }}»" width="600" height="900" decoding="async">
+  {% endif %}
+  <div class="fallback">{{ icon('book', 44) }}<span>{{ book.title }}</span><small>{{ book.author }}</small></div>
+</div>
+{% endmacro %}
+
+{% macro favorite(book, full=false) %}
+{% set saved = book.id in favorite_ids %}
+<form action="{{ url_for('toggle_favorite', book_id=book.id) }}" method="post" class="favorite{% if full %} full{% endif %}">
+  {{ csrf() }}
+  <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+  <button class="btn {% if full %}primary{% else %}round{% endif %}" type="submit"
+          aria-pressed="{{ 'true' if saved else 'false' }}"
+          aria-label="{{ 'Убрать из избранного' if saved else 'Добавить в избранное' }} — {{ book.title }}"
+          data-book="{{ book.title }}">
+    {{ icon('heart', 20) }}
+    {% if full %}<span>{{ 'В избранном' if saved else 'В избранное' }}</span>{% endif %}
+  </button>
+</form>
+{% endmacro %}

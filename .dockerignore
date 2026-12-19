@@ -1,0 +1,6 @@
+*
+!requirements.txt
+!bookshelf/
+!bookshelf/**
+**/__pycache__/
+**/*.pyc

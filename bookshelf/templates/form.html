@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% set heading = 'Редактировать книгу' if book else 'Добавить книгу' %}
+{% set back = url_for('detail', book_id=book.id) if book else url_for('catalog') %}
+{% macro error(name) %}
+  {% if name in errors %}<small class="error" role="alert">{{ errors[name] }}</small>{% endif %}
+{% endmacro %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<a class="back" href="{{ back }}">{{ icon('back',19) }}{{ 'К книге' if book else 'К каталогу' }}</a>
+<h1 class="form-title">{{ heading }}</h1>
+<form class="editor" method="post" enctype="multipart/form-data">
+  {{ csrf() }}
+  <div>
+    <label class="upload" for="cover">
+      <img id="preview" alt="Предпросмотр обложки"
+        {% if book and book.cover_key %}src="{{ url_for('cover',book_id=book.id, v=book.cover_key.split('/')[-1]) }}"{% else %}hidden{% endif %}>
+      <span>{{ icon('upload',30) }}Загрузить обложку<small>JPEG, PNG или WebP до 5 МБ</small></span>
+    </label>
+    <input type="file" id="cover" name="cover" accept="image/jpeg,image/png,image/webp" aria-label="Обложка">
+    {{ error('cover') }}
+    {% if book and book.cover_key %}
+      <label class="check"><input type="checkbox" name="remove_cover" value="1"> Удалить обложку</label>
+    {% endif %}
+  </div>
+  <div class="fields">
+    <label>Название<input name="title" value="{{ form.title }}" maxlength="200" required>{{ error('title') }}</label>
+    <label>Автор<input name="author" value="{{ form.author }}" maxlength="160" required>{{ error('author') }}</label>
+    <div class="pair">
+      <label>Жанр<input name="genre" list="genres" value="{{ form.genre }}" maxlength="80" required>{{ error('genre') }}</label>
+      <datalist id="genres">{% for g in genres %}<option value="{{ g }}"></option>{% endfor %}</datalist>
+      <label>Год издания<input name="year" type="number" min="1" max="{{ current_year }}" required value="{{ form.year }}">{{ error('year') }}</label>
+    </div>
+    <label>Краткое описание<textarea rows="5" name="description" maxlength="5000">{{ form.description }}</textarea>{{ error('description') }}</label>
+    <div class="actions">
+      <button class="btn primary">{{ icon('check',18) }}{{ 'Сохранить' if book else 'Добавить книгу' }}</button>
+      <a class="btn" href="{{ back }}">Отмена</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
